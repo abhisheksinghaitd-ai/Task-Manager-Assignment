@@ -1,52 +1,52 @@
 # Task Manager
 
-A simple task management app for gig workers — create, edit, delete, and
-filter tasks, with Firebase email/password auth and Firestore storage.
+A task management app built for gig workers - create, edit, delete and track
+tasks with due dates and priority levels. Built with Flutter + Riverpod,
+Firebase Auth for login, and local on-device storage for tasks.
 
-## Structure
+## What it does
+
+- Sign up / log in with email and password (Firebase Auth)
+- Add, edit, delete tasks - each with a title, description, due date and priority (low/medium/high)
+- Mark tasks complete/incomplete
+- Filter by priority and status
+- Tasks sorted by due date, grouped into Today / Tomorrow / This Week / Later
+- Swipe to delete
+
+## Running it
+
+```
+flutter pub get
+flutter run
+```
+
+Firebase is already configured in this repo (Auth only, email/password enabled)
+so it should run as-is. If you want to point it at your own Firebase project
+instead, run `flutterfire configure` and it'll regenerate `firebase_options.dart`.
+
+## Project layout
 
 ```
 lib/
-  models/task.dart          Task model + Firestore (de)serialization
-  services/auth_service.dart    Thin wrapper around FirebaseAuth
-  services/task_service.dart    Thin wrapper around Firestore CRUD
-  providers/providers.dart      Riverpod providers: auth state, task stream, filters
-  screens/                      login, signup, home (list), task form (add/edit)
-  widgets/                      task_card.dart, priority_badge.dart
+  models/task.dart          task model, JSON in/out for local storage
+  services/auth_service.dart    Firebase auth calls + error messages
+  services/task_service.dart    local storage read/write (SharedPreferences)
+  providers/providers.dart      riverpod - auth state, task list, filters
+  screens/                      login, signup, home, add/edit task
+  widgets/                      task card, priority badge
 ```
 
-Kept deliberately flat — no repository/usecase/datasource layering — since the
-app is small enough that one service per concern is easier to read and defend
-than five folders per feature.
+Kept it flat on purpose - one service per concern instead of splitting into
+repository/usecase/datasource layers. For an app this size that felt like
+more folders than value.
 
-## Setup
+## Notes
 
-1. Install Flutter (3.x) and run `flutter pub get` in this folder.
-2. Create a Firebase project at https://console.firebase.google.com
-3. Enable **Authentication > Email/Password** and **Firestore Database**.
-4. Run:
-   ```
-   dart pub global activate flutterfire_cli
-   flutterfire configure
-   ```
-   This overwrites `lib/firebase_options.dart` with your real project's keys.
-5. In Firestore, add a security rule so users only see their own tasks:
-   ```
-   match /tasks/{taskId} {
-     allow read, update, delete: if request.auth != null &&
-       request.auth.uid == resource.data.ownerId;
-     allow create: if request.auth != null &&
-       request.auth.uid == request.resource.data.ownerId;
-   }
-   ```
-6. `flutter run`
-
-## Notes on choices
-
-- **Riverpod** for state: `authStateProvider` streams Firebase auth state,
-  `tasksProvider` streams the signed-in user's tasks live from Firestore,
-  and `filteredTasksProvider` derives the filtered view — no manual
-  refresh/setState wiring needed.
-- **Sorting**: tasks are ordered by due date at the Firestore query level.
-- **Filtering**: by priority and completion status, combined client-side
-  over the live stream.
+- Tasks are stored locally via `SharedPreferences`, scoped to the logged-in
+  user's id. No backend needed for tasks - keeps the app self-contained and
+  free to run.
+- `taskListProvider` loads tasks once per session and updates + persists on
+  every add/edit/delete/toggle, so the UI stays in sync without manual
+  refresh calls.
+- Sorting and filtering both happen in `filteredTasksProvider`, derived from
+  the raw task list and the current filter state.
